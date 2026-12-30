@@ -1,0 +1,296 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MeroPen.Views.ToolbarWindow"
+        Title="MeroPen"
+        Width="1005"
+        SizeToContent="Height"
+        SystemDecorations="None"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        CanResize="False"
+        WindowStartupLocation="Manual"
+        FlowDirection="RightToLeft"
+        FontFamily="avares://MeroPen/Assets/Fonts#IBM Plex Sans Arabic">
+
+  <Window.Styles>
+    <Style Selector="Button.tool">
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="#DCE5F0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.tool /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.tool:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#20FFFFFF" />
+    </Style>
+    <Style Selector="Button.tool:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="#30FFFFFF" />
+    </Style>
+    <Style Selector="Button.tool.active">
+      <Setter Property="Foreground" Value="#8BEAF8" />
+      <Setter Property="BorderBrush" Value="#6622D3EE" />
+    </Style>
+    <Style Selector="Button.tool.active /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2B22D3EE" />
+    </Style>
+    <Style Selector="Button.tool.active:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3B22D3EE" />
+    </Style>
+    <Style Selector="Button.tool Path">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Stretch" Value="Uniform" />
+    </Style>
+    <Style Selector="Button.tool Path.fill">
+      <Setter Property="Fill" Value="{Binding $parent[Button].Foreground}" />
+    </Style>
+    <Style Selector="Button.tool Path.stroke">
+      <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
+      <Setter Property="StrokeThickness" Value="2" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+
+    <Style Selector="Button.pill">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="11,0" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Background" Value="#14FFFFFF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="#22FFFFFF" />
+      <Setter Property="Foreground" Value="#DCE5F0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.pill /template/ ContentPresenter">
+      <Setter Property="Background" Value="{Binding $parent[Button].Background}" />
+      <Setter Property="BorderBrush" Value="{Binding $parent[Button].BorderBrush}" />
+    </Style>
+    <Style Selector="Button.pill:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#26FFFFFF" />
+    </Style>
+    <Style Selector="Button.pill:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="#35FFFFFF" />
+    </Style>
+    <Style Selector="Button.pill.active">
+      <Setter Property="Background" Value="#2B22D3EE" />
+      <Setter Property="BorderBrush" Value="#7722D3EE" />
+      <Setter Property="Foreground" Value="#A5F3FC" />
+    </Style>
+    <Style Selector="Button.pill.active /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2B22D3EE" />
+      <Setter Property="BorderBrush" Value="#7722D3EE" />
+    </Style>
+    <Style Selector="Button.pill.active:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3A22D3EE" />
+    </Style>
+
+    <Style Selector="Button.pill.power.on">
+      <Setter Property="Background" Value="#2434D399" />
+      <Setter Property="BorderBrush" Value="#6634D399" />
+      <Setter Property="Foreground" Value="#A7F3D0" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.pill.power.on /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2434D399" />
+      <Setter Property="BorderBrush" Value="#6634D399" />
+    </Style>
+    <Style Selector="Button.pill.power.on:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3334D399" />
+    </Style>
+    <Style Selector="Button.pill.power.off">
+      <Setter Property="Background" Value="#1AF87171" />
+      <Setter Property="BorderBrush" Value="#55F87171" />
+      <Setter Property="Foreground" Value="#FCA5A5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.pill.power.off /template/ ContentPresenter">
+      <Setter Property="Background" Value="#1AF87171" />
+      <Setter Property="BorderBrush" Value="#55F87171" />
+    </Style>
+    <Style Selector="Button.pill.power.off:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#29F87171" />
+    </Style>
+
+    <Style Selector="Button.swatch">
+      <Setter Property="Width" Value="29" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.swatch /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.swatch:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#1FFFFFFF" />
+    </Style>
+    <Style Selector="Button.swatch.selected">
+      <Setter Property="BorderBrush" Value="#F8FAFC" />
+    </Style>
+
+    <Style Selector="Border.sep">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Background" Value="#26FFFFFF" />
+      <Setter Property="Margin" Value="6,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.rowLabel">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="#94A3B8" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,4,0" />
+    </Style>
+  </Window.Styles>
+
+  <Grid Margin="18" RowDefinitions="Auto,Auto">
+  <Border Grid.Row="0"
+          x:Name="MainBar"
+          Background="#F2131720"
+          BorderBrush="#2BFFFFFF"
+          BorderThickness="1"
+          CornerRadius="20"
+          Padding="14,10"
+          BoxShadow="0 12 30 0 #99000000">
+    <StackPanel Spacing="8">
+
+      <!-- Row 1: tools + history + power -->
+      <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <Border x:Name="DragHandle" Background="Transparent" Padding="6,2,10,2" CornerRadius="10" Cursor="SizeAll" ToolTip.Tip="اسحب لتحريك الشريط">
+          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+            <Border Width="9" Height="9" CornerRadius="5" Background="#22D3EE" BoxShadow="0 0 10 1 #6622D3EE" VerticalAlignment="Center" />
+            <TextBlock x:Name="TitleText" Text="MeroPen" FontSize="15" FontWeight="SemiBold" Foreground="#F8FAFC" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="sep" />
+
+        <Button x:Name="PenButton" Classes="tool" ToolTip.Tip="قلم">
+          <Path Classes="fill" Data="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+        </Button>
+        <Button x:Name="HighlighterButton" Classes="tool" ToolTip.Tip="هايلايتر">
+          <Path Classes="fill" Data="M17.75 7L14 3.25l-10 10V17h3.75l10-10zm2.96-2.96c.39-.39.39-1.02 0-1.41L18.37.29a.9959.9959 0 0 0-1.41 0L15 2.25 18.75 6l1.96-1.96zM2 20h20v3.5H2z" />
+        </Button>
+        <Button x:Name="EraserButton" Classes="tool" ToolTip.Tip="ممحاة (تمسح الجزء الملامس من القلم والهايلايتر)">
+          <Path Classes="fill" Data="M16.24 3.56c-.78-.78-2.05-.78-2.83 0L3.56 13.41c-.78.78-.78 2.05 0 2.83l4.24 4.24c.39.39.9.59 1.41.59h11.29v-2h-8.17l7.91-7.91c.78-.78.78-2.05 0-2.83l-4.01-3.77zM8.5 19.5l-3-3 5.66-5.66 3.54 3.54L8.5 19.5z" />
+        </Button>
+        <Button x:Name="LineButton" Classes="tool" ToolTip.Tip="خط">
+          <Path Classes="stroke" Data="M5 19 L19 5" />
+        </Button>
+        <Button x:Name="ArrowButton" Classes="tool" ToolTip.Tip="سهم">
+          <Path Classes="stroke" Data="M5 19 L19 5 M19 5 L11 5 M19 5 L19 13" />
+        </Button>
+        <Button x:Name="RectangleButton" Classes="tool" ToolTip.Tip="مستطيل">
+          <Path Classes="stroke" Data="M4 6 H20 V18 H4 Z" />
+        </Button>
+        <Button x:Name="EllipseButton" Classes="tool" ToolTip.Tip="دائرة / بيضاوي">
+          <Path Classes="stroke" Data="M12 5.5 C7.3 5.5 3.8 8.4 3.8 12 C3.8 15.6 7.3 18.5 12 18.5 C16.7 18.5 20.2 15.6 20.2 12 C20.2 8.4 16.7 5.5 12 5.5 Z" />
+        </Button>
+        <Button x:Name="TextButton" Classes="tool" ToolTip.Tip="نص">
+          <Path Classes="fill" Data="M5 4v3h5.5v12h3V7H19V4z" />
+        </Button>
+
+        <Border Classes="sep" />
+
+        <Button x:Name="UndoButton" Classes="tool" ToolTip.Tip="تراجع (Ctrl+Z)">
+          <Path Classes="fill" Data="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z" />
+        </Button>
+        <Button x:Name="RedoButton" Classes="tool" ToolTip.Tip="إعادة (Ctrl+Y)">
+          <Path Classes="fill" Data="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z" />
+        </Button>
+        <Button x:Name="ClearButton" Classes="tool" ToolTip.Tip="مسح الكل (Ctrl+Shift+E)">
+          <Path Classes="fill" Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+        </Button>
+
+        <Border Width="8" />
+
+        <Button x:Name="PowerButton" Classes="pill power on" ToolTip.Tip="تشغيل / إيقاف وضع الرسم (F9)" Content="الرسم مفعّل" />
+        <Border Classes="sep" />
+        <Button x:Name="ExitButton" Classes="tool" ToolTip.Tip="إغلاق MeroPen">
+          <Path Classes="fill" Data="M18.3 5.71L12 12l6.3 6.29-1.41 1.42L10.59 13.41 4.29 19.71 2.88 18.29 9.17 12 2.88 5.71 4.29 4.29 10.59 10.59 16.89 4.29z" />
+        </Button>
+      </StackPanel>
+
+      <!-- Row 2: colors + thickness + background + save/copy -->
+      <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+        <TextBlock Classes="rowLabel" Text="اللون" />
+        <Button x:Name="ColorWhite" Classes="swatch" Tag="#FFFFFF" ToolTip.Tip="أبيض"><Border Width="19" Height="19" CornerRadius="10" Background="#FFFFFF" BorderBrush="#33000000" BorderThickness="1" /></Button>
+        <Button x:Name="ColorYellow" Classes="swatch" Tag="#FDE047" ToolTip.Tip="أصفر"><Border Width="19" Height="19" CornerRadius="10" Background="#FDE047" /></Button>
+        <Button x:Name="ColorOrange" Classes="swatch" Tag="#FB923C" ToolTip.Tip="برتقالي"><Border Width="19" Height="19" CornerRadius="10" Background="#FB923C" /></Button>
+        <Button x:Name="ColorRed" Classes="swatch" Tag="#FF4D4F" ToolTip.Tip="أحمر"><Border Width="19" Height="19" CornerRadius="10" Background="#FF4D4F" /></Button>
+        <Button x:Name="ColorGreen" Classes="swatch" Tag="#34D399" ToolTip.Tip="أخضر"><Border Width="19" Height="19" CornerRadius="10" Background="#34D399" /></Button>
+        <Button x:Name="ColorCyan" Classes="swatch" Tag="#22D3EE" ToolTip.Tip="سماوي"><Border Width="19" Height="19" CornerRadius="10" Background="#22D3EE" /></Button>
+        <Button x:Name="ColorBlue" Classes="swatch" Tag="#60A5FA" ToolTip.Tip="أزرق"><Border Width="19" Height="19" CornerRadius="10" Background="#60A5FA" /></Button>
+        <Button x:Name="ColorPurple" Classes="swatch" Tag="#C084FC" ToolTip.Tip="بنفسجي"><Border Width="19" Height="19" CornerRadius="10" Background="#C084FC" /></Button>
+        <Button x:Name="ColorBlack" Classes="swatch" Tag="#0B0D12" ToolTip.Tip="أسود"><Border Width="19" Height="19" CornerRadius="10" Background="#0B0D12" BorderBrush="#66FFFFFF" BorderThickness="1" /></Button>
+
+        <Border Classes="sep" />
+
+        <TextBlock Classes="rowLabel" Text="السماكة" />
+        <Button x:Name="Size1" Classes="tool size" Tag="2.5" ToolTip.Tip="رفيع جدًا"><Ellipse Width="5" Height="5" Fill="{Binding $parent[Button].Foreground}" /></Button>
+        <Button x:Name="Size2" Classes="tool size" Tag="4.5" ToolTip.Tip="رفيع"><Ellipse Width="8" Height="8" Fill="{Binding $parent[Button].Foreground}" /></Button>
+        <Button x:Name="Size3" Classes="tool size" Tag="8" ToolTip.Tip="متوسط"><Ellipse Width="12" Height="12" Fill="{Binding $parent[Button].Foreground}" /></Button>
+        <Button x:Name="Size4" Classes="tool size" Tag="13" ToolTip.Tip="سميك"><Ellipse Width="17" Height="17" Fill="{Binding $parent[Button].Foreground}" /></Button>
+
+        <Border Classes="sep" />
+
+        <TextBlock Classes="rowLabel" Text="الخلفية" />
+        <Button x:Name="LiveButton" Classes="pill" Content="شفاف" ToolTip.Tip="الكتابة فوق البرامج مباشرة" />
+        <Button x:Name="FreezeButton" Classes="pill" Content="تجميد" ToolTip.Tip="تجميد الشاشة الحالية والرسم فوقها" Margin="4,0,0,0" />
+        <Button x:Name="WhiteButton" Classes="pill" Content="أبيض" ToolTip.Tip="سبورة بيضاء" Margin="4,0,0,0" />
+        <Button x:Name="BlackButton" Classes="pill" Content="أسود" ToolTip.Tip="سبورة سوداء" Margin="4,0,0,0" />
+
+        <Border Classes="sep" />
+
+        <Button x:Name="SaveButton" Classes="pill" Content="حفظ PNG" ToolTip.Tip="حفظ الرسم كصورة (Ctrl+S)" />
+        <Button x:Name="CopyButton" Classes="pill" Content="نسخ" ToolTip.Tip="نسخ الصورة إلى الحافظة (Ctrl+C)" Margin="4,0,0,0" />
+      </StackPanel>
+
+    </StackPanel>
+  </Border>
+
+  <!-- Toast lives in its own row below the toolbar so showing a message never
+       changes the toolbar's width or shifts any button under the cursor. -->
+  <Border Grid.Row="1"
+          x:Name="ToastBorder"
+          HorizontalAlignment="Center"
+          Margin="0,6,0,0"
+          Padding="14,6"
+          CornerRadius="12"
+          Background="#F2131720"
+          BorderBrush="#5522D3EE"
+          BorderThickness="1"
+          BoxShadow="0 6 18 0 #88000000"
+          IsVisible="False"
+          IsHitTestVisible="False">
+    <TextBlock x:Name="ToastText" FontSize="12" FontWeight="Medium" Foreground="#BAE6FD" />
+  </Border>
+  </Grid>
+</Window>
