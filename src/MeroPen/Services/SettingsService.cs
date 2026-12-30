@@ -11,6 +11,8 @@ public sealed class AppSettings
     public int? ToolbarY { get; set; }
     public bool SeenIntro { get; set; }
     public string? LastSaveDir { get; set; }
+    public bool AutoCheckUpdates { get; set; } = true;
+    public DateTime? LastAutoUpdateCheckUtc { get; set; }
 }
 
 public static class SettingsService

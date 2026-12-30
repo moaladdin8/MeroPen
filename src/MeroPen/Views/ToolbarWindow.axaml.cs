@@ -27,6 +27,7 @@ public partial class ToolbarWindow : Window
     public event Action? SaveRequested;
     public event Action? CopyRequested;
     public event Action? ToggleEnabledRequested;
+    public event Action? SettingsRequested;
     public event Action? ExitRequested;
 
     public ToolbarWindow()
@@ -78,6 +79,11 @@ public partial class ToolbarWindow : Window
         SaveButton.Click += (_, _) => SaveRequested?.Invoke();
         CopyButton.Click += (_, _) => CopyRequested?.Invoke();
         PowerButton.Click += (_, _) => ToggleEnabledRequested?.Invoke();
+        SettingsButton.Click += (_, _) =>
+        {
+            Services.DebugLog.Write("[toolbar] click Settings");
+            SettingsRequested?.Invoke();
+        };
         ExitButton.Click += (_, _) => ExitRequested?.Invoke();
 
         LiveButton.Click += (_, _) => ModeRequested?.Invoke(BackgroundMode.Live);

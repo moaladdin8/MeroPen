@@ -42,7 +42,11 @@ public sealed class AppController
     private bool _toolbarPositioned;
     private bool _toolbarPositionApplied;
     private bool _autoStartEnabled;
+    private bool _autoStartUpdating;
     private bool _mem30Logged;
+    private SettingsWindow? _settingsWindow;
+    private NativeMenuItem? _autoStartMenuItem;
+    private readonly CancellationTokenSource _lifetimeCts = new();
 
     public AppController(IClassicDesktopStyleApplicationLifetime desktop)
     {
@@ -102,6 +106,8 @@ public sealed class AppController
 
         Dispatcher.UIThread.Post(PositionToolbar, DispatcherPriority.Loaded);
         ShowIntroIfNeeded();
+        if (_settings.AutoCheckUpdates)
+            _ = AutoCheckAfterStartupAsync();
 
         PerfLog.MarkStartup("ready");
         PerfLog.Memory("mem_startup");
@@ -177,6 +183,7 @@ public sealed class AppController
         _toolbar.SaveRequested += () => _ = SaveImageAsync();
         _toolbar.CopyRequested += () => _ = CopyImageAsync();
         _toolbar.ToggleEnabledRequested += () => SetEnabled(!_enabled);
+        _toolbar.SettingsRequested += OpenSettings;
         _toolbar.ExitRequested += ExitApp;
     }
 
@@ -231,7 +238,15 @@ public sealed class AppController
         _hotkeys.Register(HotkeyManager.IdSave, Win32.MOD_CONTROL, HotkeyManager.VkS, () => _ = SaveImageAsync());
         _hotkeys.Register(HotkeyManager.IdCopy, Win32.MOD_CONTROL, HotkeyManager.VkC, () => _ = CopyImageAsync());
         _hotkeys.Register(HotkeyManager.IdClear, Win32.MOD_CONTROL | Win32.MOD_SHIFT, HotkeyManager.VkE, ClearAll);
-        _hotkeys.Register(HotkeyManager.IdExit, 0, HotkeyManager.VkEscape, ExitDrawingMode);
+        _hotkeys.Register(HotkeyManager.IdExit, 0, HotkeyManager.VkEscape, () =>
+        {
+            // The Esc hotkey is registered globally, so it would otherwise steal Esc
+            // from the settings window and turn off drawing mode behind it.
+            if (_settingsWindow is { IsVisible: true } settings)
+                settings.Close();
+            else
+                ExitDrawingMode();
+        });
     }
 
     private void UnregisterDynamicHotkeys()
@@ -643,10 +658,22 @@ public sealed class AppController
 
     private void RepairAutoStart()
     {
-        AutoStartService.RepairIfEnabled();
         _autoStartEnabled = AutoStartService.IsEnabled();
         if (AutoStartService.IsSupported)
             DebugLog.Write($"[app] autostart enabled={_autoStartEnabled} path={AutoStartService.QuotedExecutablePath}");
+        // The repair write goes to the registry, which can occasionally stall for a
+        // long time (security software inspects Run entries). Never do it on the UI thread.
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                AutoStartService.RepairIfEnabled();
+            }
+            catch (Exception ex)
+            {
+                DebugLog.Write($"[app] autostart repair failed: {ex.GetType().Name}: {ex.Message}");
+            }
+        });
     }
 
     private void SetupTray()
@@ -696,9 +723,14 @@ public sealed class AppController
                 IsChecked = _autoStartEnabled
             };
             autoStartItem.Click += (_, _) => ToggleAutoStart(autoStartItem);
+            _autoStartMenuItem = autoStartItem;
             menu.Items.Add(autoStartItem);
 
             menu.Items.Add(new NativeMenuItemSeparator());
+
+            var settingsItem = new NativeMenuItem("الإعدادات…");
+            settingsItem.Click += (_, _) => OpenSettings();
+            menu.Items.Add(settingsItem);
 
             var exitItem = new NativeMenuItem("إغلاق MeroPen");
             exitItem.Click += (_, _) => ExitApp();
@@ -718,37 +750,209 @@ public sealed class AppController
         }
     }
 
-    private void ToggleAutoStart(NativeMenuItem item)
+    private async void ToggleAutoStart(NativeMenuItem item)
     {
+        // The registry is the single source of truth: toggle against the tracked
+        // registry state, not against IsChecked, so native menu auto-toggling cannot
+        // make the two disagree.
+        if (_autoStartUpdating)
+        {
+            item.IsChecked = _autoStartEnabled;
+            return;
+        }
+        await SetAutoStartAsync(!_autoStartEnabled);
+        item.IsChecked = _autoStartEnabled;
+    }
+
+    /// <summary>
+    /// Writes the Run key on a background thread. On some machines the registry write
+    /// blocks for tens of seconds while security software inspects the new startup
+    /// entry, so the UI thread must never wait for it.
+    /// </summary>
+    private async Task<bool> SetAutoStartAsync(bool target)
+    {
+        if (_autoStartUpdating)
+        {
+            _settingsWindow?.SyncAutoStart(_autoStartEnabled);
+            return false;
+        }
+
+        _autoStartUpdating = true;
+        _settingsWindow?.SetAutoStartBusy(true);
+        var ok = false;
         try
         {
-            // The registry is the single source of truth: toggle against it, not against
-            // IsChecked, so native menu auto-toggling cannot make the two disagree.
-            var enabled = AutoStartService.IsEnabled();
-            var target = !enabled;
-            var ok = AutoStartService.SetEnabled(target);
-            _autoStartEnabled = AutoStartService.IsEnabled();
-            item.IsChecked = _autoStartEnabled;
-            DebugLog.Write($"[app] autostart toggle target={target} ok={ok} now={_autoStartEnabled}");
+            var t0 = Stopwatch.GetTimestamp();
+            (ok, _autoStartEnabled) = await Task.Run(() =>
+            {
+                var written = AutoStartService.SetEnabled(target);
+                return (written, AutoStartService.IsEnabled());
+            });
+            var elapsedMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
+            DebugLog.Write($"[app] autostart toggle target={target} ok={ok} now={_autoStartEnabled} ms={elapsedMs:0.0}");
             if (!ok && target)
                 _toolbar.ShowToast("تعذر تغيير التشغيل التلقائي مع Windows");
-            else if (_autoStartEnabled)
-                _toolbar.ShowToast("سيعمل MeroPen تلقائيًا مع Windows");
-            else
-                _toolbar.ShowToast("تم إلغاء التشغيل التلقائي مع Windows");
+            else if (ok)
+                _toolbar.ShowToast(_autoStartEnabled ? "سيعمل MeroPen تلقائيًا مع Windows" : "تم إلغاء التشغيل التلقائي مع Windows");
         }
         catch (Exception ex)
         {
-            ReportUnexpected(ex, "autostart", null);
-            try
+            _autoStartEnabled = AutoStartService.IsEnabled();
+            ReportUnexpected(ex, "autostart", "تعذر تغيير التشغيل التلقائي مع Windows");
+        }
+        finally
+        {
+            _autoStartUpdating = false;
+            if (_autoStartMenuItem is not null)
+                _autoStartMenuItem.IsChecked = _autoStartEnabled;
+            _settingsWindow?.SyncAutoStart(_autoStartEnabled);
+            _settingsWindow?.SetAutoStartBusy(false);
+        }
+        return ok;
+    }
+
+    private void OpenSettings()
+    {
+        if (_exiting)
+            return;
+        try
+        {
+            if (_settingsWindow is { } existing)
             {
-                item.IsChecked = AutoStartService.IsEnabled();
-                _toolbar.ShowToast("تعذر تغيير التشغيل التلقائي مع Windows");
+                existing.Activate();
+                return;
             }
-            catch
+
+            var window = new SettingsWindow(new SettingsWindowContext
             {
-                // Ignore.
+                GetAutoStart = () => _autoStartEnabled,
+                SetAutoStartAsync = SetAutoStartAsync,
+                AutoStartSupported = AutoStartService.IsSupported,
+                GetAutoCheckUpdates = () => _settings.AutoCheckUpdates,
+                SetAutoCheckUpdates = SetAutoCheckUpdates,
+                GetSaveFolder = GetSaveFolderDisplay,
+                SetSaveFolder = SetSaveFolderFromSettings,
+                CheckForUpdates = CheckForUpdatesFromSettingsAsync,
+                OpenReleasePage = tag =>
+                {
+                    var ok = UpdateService.OpenReleasePage(tag);
+                    DebugLog.Write($"[app] open release page ok={ok} tag={tag}");
+                    return ok;
+                },
+                OpenProjectPage = () =>
+                {
+                    var ok = UpdateService.OpenProjectPage();
+                    DebugLog.Write($"[app] open project page ok={ok}");
+                    return ok;
+                },
+                ShowToast = message => _toolbar.ShowToast(message)
+            });
+            _settingsWindow = window;
+            window.Closed += (_, _) =>
+            {
+                if (ReferenceEquals(_settingsWindow, window))
+                    _settingsWindow = null;
+                DebugLog.Write("[app] settings closed");
+            };
+            DebugLog.Write("[app] settings opened");
+            window.Show();
+            window.Activate();
+        }
+        catch (Exception ex)
+        {
+            _settingsWindow = null;
+            ReportUnexpected(ex, "settings", "تعذر فتح الإعدادات — التفاصيل في error.log");
+        }
+    }
+
+    private void SetAutoCheckUpdates(bool enabled)
+    {
+        if (_settings.AutoCheckUpdates == enabled)
+            return;
+        _settings.AutoCheckUpdates = enabled;
+        SaveSettings();
+        DebugLog.Write($"[app] auto check updates={enabled}");
+        if (enabled)
+            _ = AutoCheckAfterStartupAsync();
+    }
+
+    private string GetSaveFolderDisplay()
+    {
+        var dir = _settings.LastSaveDir;
+        if (!string.IsNullOrWhiteSpace(dir) && Directory.Exists(dir))
+            return dir;
+        return SafePicturesFolder() ?? "";
+    }
+
+    private void SetSaveFolderFromSettings(string? path)
+    {
+        var normalized = string.IsNullOrWhiteSpace(path) ? null : path;
+        if (string.Equals(_settings.LastSaveDir, normalized, StringComparison.OrdinalIgnoreCase))
+            return;
+        _settings.LastSaveDir = normalized;
+        SaveSettings();
+        DebugLog.Write($"[app] save folder -> {normalized ?? "(default)"}");
+    }
+
+    private async Task<UpdateCheckResult> CheckForUpdatesFromSettingsAsync(CancellationToken ct)
+    {
+        var result = await UpdateService.CheckForUpdatesAsync(ct);
+        if (ct.IsCancellationRequested)
+            return result;
+        RememberUpdateCheck(result);
+        return result;
+    }
+
+    private void RememberUpdateCheck(UpdateCheckResult result)
+    {
+        _settings.LastAutoUpdateCheckUtc = DateTime.UtcNow;
+        SaveSettings();
+        var error = result.Error is null ? "" : $" error={result.Error}";
+        DebugLog.Write($"[update] check status={result.Status} latest={result.LatestVersion ?? "-"} tag={result.TagName ?? "-"}{error}");
+    }
+
+    private async Task AutoCheckAfterStartupAsync()
+    {
+        try
+        {
+            await Task.Delay(3500, _lifetimeCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (_exiting || !_settings.AutoCheckUpdates)
+            return;
+
+        if (_settings.LastAutoUpdateCheckUtc is { } last)
+        {
+            var elapsed = DateTime.UtcNow - last;
+            if (elapsed >= TimeSpan.Zero && elapsed < TimeSpan.FromHours(24))
+            {
+                DebugLog.Write("[update] auto check skipped (checked within 24h)");
+                return;
             }
+        }
+
+        try
+        {
+            var result = await UpdateService.CheckForUpdatesAsync(_lifetimeCts.Token);
+            if (_exiting || _lifetimeCts.IsCancellationRequested)
+                return;
+            RememberUpdateCheck(result);
+            if (result.Status == UpdateCheckStatus.UpdateAvailable && result.LatestVersion is not null)
+            {
+                _toolbar.ShowToast($"يتوفر إصدار جديد {result.LatestVersion} — افتح الإعدادات ← التحديثات", 7000);
+                _settingsWindow?.ShowUpdateAvailable(result);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            DebugLog.Write($"[update] auto check failed: {ex.GetType().Name}: {ex.Message}");
         }
     }
 
@@ -857,6 +1061,14 @@ public sealed class AppController
             return;
         _exiting = true;
         SaveSettings();
+        try
+        {
+            _lifetimeCts.Cancel();
+        }
+        catch
+        {
+            // Ignore cancellation failures while exiting.
+        }
         if (_zOrderWatchdog is not null)
         {
             _zOrderWatchdog.Stop();
